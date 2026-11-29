@@ -690,7 +690,7 @@ async function act(o){try{const r=await api({...CRED,...o});if(!r.ok)toast(r.err
 function adLabels(){const r=$('#ad_d').value=='RR',w=r?'RR':'Supervisor';$('#ad_nL').textContent=w+' name';$('#ad_cL').textContent=r?'Retail code':'Supervisor code';$('#ad_pL').textContent=w+' phone number';$('#ad_hL').textContent=U.role=='DGO'?(r?'House / DD code':'Supervisor house code'):'House (your house)';$('#ad_sW').classList.toggle('hide',U.role=='DGO'&&!r)}
 function bindAdm(){
   $('#pendL').onclick=e=>{const b=e.target.closest('button');if(!b)return;b.disabled=true;act({action:'decide',reqId:b.dataset.id,approve:b.dataset.a=='y'})};
-  $('#ad_t2').onclick=e=>{const b=e.target.closest('.dlb');if(!b)return;const c=b.dataset.c,r=b.dataset.r=='SUP'?'SUP':'RR',q=r=='SUP'?'Delete Supervisor '+c+'?\nTheir RRs will stay but will have no supervisor assigned.':(U.role=='DGO'?'Delete RR ':'Request deletion of RR ')+c+'?';if(confirm(q))act({action:'delUser',code:c,desig:r})};
+  $('#ad_t2').onclick=e=>{const b=e.target.closest('.dlb');if(!b)return;const c=b.dataset.c,r=b.dataset.r=='SUP'?'SUP':'RR',q=r=='SUP'?'Delete Supervisor '+c+'?\nTheir RRs will stay but will have no supervisor assigned.':(U.role=='DGO'?'Delete RR ':'Request deletion of RR ')+c+'?\nAll of this RR\'s Booster entries (full history) will also be deleted permanently.';if(confirm(q))act({action:'delUser',code:c,desig:r})};
   $('#ad_t2').addEventListener('click',e=>{const b=e.target.closest('.edb');if(!b)return;
     const isD=U.role=='DGO',r=b.dataset.r,c=b.dataset.c,m=(r=='SUP'?(DATA.sups||[]):DATA.team).find(x=>x.id==c);if(!m)return;
     $('#ed_title').textContent='Edit '+(r=='SUP'?'Supervisor':'RR');
