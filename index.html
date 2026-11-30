@@ -468,7 +468,7 @@ const PG={
 <div class="card hide" id="myreq"><h2><span>My requests</span></h2><div id="reqT"></div></div>
 <div class="card hide" id="edCard"><h2><span id="ed_title">Edit member</span></h2><div class="note" id="ed_note"></div>
 <div class="form"><label>Name<input id="ed_n" autocomplete="off"></label>
-<label>Code (cannot be changed)<input id="ed_c" readonly></label>
+<label><span id="ed_cL">Code (cannot be changed)</span><input id="ed_c" autocomplete="off" autocapitalize="characters" readonly></label>
 <label>Phone number<input id="ed_p" type="tel" inputmode="numeric" maxlength="11" placeholder="01XXXXXXXXX"></label>
 <label>House / DD code<input id="ed_h" autocomplete="off" autocapitalize="characters"></label>
 <label id="ed_supW">Supervisor code (Sup code)<input id="ed_sup" autocomplete="off" autocapitalize="characters"></label></div>
@@ -673,9 +673,9 @@ function renderAdm(){
   $('#ad_note').textContent=isD?'':'A new RR is added only after your DGO approves the request.';
   $('#ad_b').textContent=isD?'Add member':'Send request to DGO';
   $('#pend').classList.toggle('hide',!isD||!pend.length);
-  $('#pendL').innerHTML=pend.map(q=>`<div class="rq"><div><b>${RQL[q.type]||q.type}</b> \u00b7 ${esc(q.name)} (${esc(q.code)})<br><span class="n">${q.type=='ADD_RR'?'Phone '+ph(q)+' \u00b7 House '+esc(q.house)+' \u00b7 Sup '+esc(q.sup||'-')+' \u00b7 ':''}${q.type=='EDIT_RR'?'Was: '+esc(q.oldName||'-')+' \u00b7 '+(q.oldPhone?'0'+String(q.oldPhone).replace(/^0+/,''):'-')+' \u2192 Now: '+esc(q.name)+' \u00b7 '+ph(q)+' \u00b7 ':''}By ${esc(q.byName)} \u00b7 ${esc(q.time)}</span></div><div class="ra"><button class="pri" data-a="y" data-id="${esc(q.id)}">Approve</button><button data-a="n" data-id="${esc(q.id)}">Reject</button></div></div>`).join('');
+  $('#pendL').innerHTML=pend.map(q=>`<div class="rq"><div><b>${RQL[q.type]||q.type}</b> \u00b7 ${esc(q.name)} (${esc(q.code)})<br><span class="n">${q.type=='ADD_RR'?'Phone '+ph(q)+' \u00b7 House '+esc(q.house)+' \u00b7 Sup '+esc(q.sup||'-')+' \u00b7 ':''}${q.type=='EDIT_RR'?'Was: '+esc(q.oldName||'-')+' \u00b7 '+(q.oldPhone?'0'+String(q.oldPhone).replace(/^0+/,''):'-')+' \u2192 Now: '+esc(q.name)+' \u00b7 '+ph(q)+' \u00b7 '+(q.newCode?'Code '+esc(q.code)+' \u2192 '+esc(q.newCode)+' \u00b7 ':''):''}By ${esc(q.byName)} \u00b7 ${esc(q.time)}</span></div><div class="ra"><button class="pri" data-a="y" data-id="${esc(q.id)}">Approve</button><button data-a="n" data-id="${esc(q.id)}">Reject</button></div></div>`).join('');
   $('#myreq').classList.toggle('hide',isD||!Q.length);
-  $('#reqT').innerHTML=tbl(['Request','Name','Code','Status'],Q.map(q=>`<tr><td>${RQS[q.type]||q.type}</td><td>${esc(q.name)}</td><td>${esc(q.code)}</td><td><span class="st ${q.status}">${q.status}</span></td></tr>`));
+  $('#reqT').innerHTML=tbl(['Request','Name','Code','Status'],Q.map(q=>`<tr><td>${RQS[q.type]||q.type}</td><td>${esc(q.name)}</td><td>${esc(q.code)}${q.newCode?' \u2192 '+esc(q.newCode):''}</td><td><span class="st ${q.status}">${q.status}</span></td></tr>`));
   $('#dmCard').classList.toggle('hide',!isD);
   if(isD&&!$('#dm_m').options.length){$('#dm_m').innerHTML=monthList().join('')}
   $('#teamT').textContent=isD?'My team':'My RRs';
@@ -694,19 +694,20 @@ function bindAdm(){
   $('#ad_t2').addEventListener('click',e=>{const b=e.target.closest('.edb');if(!b)return;
     const isD=U.role=='DGO',r=b.dataset.r,c=b.dataset.c,m=(r=='SUP'?(DATA.sups||[]):DATA.team).find(x=>x.id==c);if(!m)return;
     $('#ed_title').textContent='Edit '+(r=='SUP'?'Supervisor':'RR');
-    $('#ed_note').textContent=isD?'Changes are saved immediately. The code cannot be changed; if the code is wrong, delete this member and add again.':'Your DGO must approve this change before it is applied. House and code cannot be changed here.';
-    $('#ed_n').value=m.name;$('#ed_c').value=m.id;$('#ed_p').value='0'+String(m.phone).replace(/^0+/,'');$('#ed_h').value=m.house||'';$('#ed_h').readOnly=!isD;$('#ed_supW').classList.toggle('hide',r=='SUP');$('#ed_sup').value=m.sup||'';$('#ed_sup').readOnly=!isD;
+    $('#ed_note').textContent=isD?(r=='RR'?'Changes are saved immediately. If you change the retail code, this RR\'s booster history is moved to the new code. The RR must log in with the new code afterwards.':'Changes are saved immediately. The Supervisor code cannot be changed; if the code is wrong, delete this member and add again.'):'Your DGO must approve this change before it is applied (including a retail code change). House cannot be changed here.';
+    $('#ed_n').value=m.name;$('#ed_c').value=m.id;$('#ed_c').dataset.old=m.id;$('#ed_c').readOnly=(r!='RR');$('#ed_cL').textContent=(r=='RR')?'Retail code':'Code (cannot be changed)';$('#ed_p').value='0'+String(m.phone).replace(/^0+/,'');$('#ed_h').value=m.house||'';$('#ed_h').readOnly=!isD;$('#ed_supW').classList.toggle('hide',r=='SUP');$('#ed_sup').value=m.sup||'';$('#ed_sup').readOnly=!isD;
     $('#ed_s').textContent=isD?'Save changes':'Send edit request to DGO';msg('#ed_m','');
     $('#edCard').classList.remove('hide');$('#edCard').scrollIntoView({behavior:'smooth',block:'center'});$('#ed_n').focus()});
   $('#ed_x').onclick=()=>{$('#edCard').classList.add('hide');msg('#ed_m','')};
   $('#ed_s').onclick=async()=>{
-    const n=$('#ed_n').value.trim(),c=$('#ed_c').value.trim(),ph=$('#ed_p').value.trim(),h=$('#ed_h').value.trim().toUpperCase();
+    const n=$('#ed_n').value.trim(),c=($('#ed_c').dataset.old||$('#ed_c').value).trim(),nc=$('#ed_c').value.trim().toUpperCase(),ph=$('#ed_p').value.trim(),h=$('#ed_h').value.trim().toUpperCase();
     const esp=$('#ed_sup').value.trim().toUpperCase(),eRR=!$('#ed_supW').classList.contains('hide');
     if(!n||!h)return msg('#ed_m','Please fill in name and house code');
+    if(!nc||/\s/.test(nc))return msg('#ed_m','Enter a valid retail code (no spaces)');
     if(eRR&&U.role=='DGO'&&!esp)return msg('#ed_m','Please enter the Supervisor code');
     if(!ok11(ph))return msg('#ed_m','Enter a valid 11-digit phone number');
     $('#ed_s').disabled=true;
-    try{const r=await api({...CRED,action:'editUser',code:c,name:n,mphone:ph,house:h,sup:eRR?esp:''});
+    try{const r=await api({...CRED,action:'editUser',code:c,newCode:(!$('#ed_c').readOnly&&nc!==c.toUpperCase())?nc:'',name:n,mphone:ph,house:h,sup:eRR?esp:''});
       if(!r.ok)msg('#ed_m',r.err);else{toast(r.pending?'Edit request sent to your DGO for approval':'Updated');$('#edCard').classList.add('hide');msg('#ed_m','');await load()}
     }catch(e){msg('#ed_m','Could not save. Check your internet/server.')}
     $('#ed_s').disabled=false;
