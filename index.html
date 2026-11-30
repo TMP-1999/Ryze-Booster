@@ -441,7 +441,7 @@ $('#loginForm').addEventListener('submit',async e=>{
 const TK='\u09f3',MON=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'],MONF=['January','February','March','April','May','June','July','August','September','October','November','December'];
 const pad=n=>String(n).padStart(2,'0'),fD=d=>{const a=d.split('-');return +a[2]+' '+MON[a[1]-1]+' '+a[0]};
 const pf=x=>(x*100).toFixed(1)+'%',esc=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-let PRE=null,FR='',FH='',FS='',NAVS=[],MLBL='',DAYS=[],TT;
+let CURM='',PRE=null,FR='',FH='',FS='',NAVS=[],MLBL='',DAYS=[],TT;
 function toast(t){const e=$('#toast');e.textContent=t;e.style.display='block';clearTimeout(TT);TT=setTimeout(()=>e.style.display='none',2800)}
 const pb=v=>`<div class="pb"><i style="width:${Math.min(100,v*100).toFixed(1)}%"></i><span>${pf(v)}</span></div>`;
 const KI={'Booster amount':'🚀','Total Boosters':'👥','Active RR':'🏆','Boosters / active RR':'⭐','Unique customers':'🧑‍🤝‍🧑','Avg / active day':'📅','Boosters':'🚀','Amount':'💰','Active days':'📅','Share of total':'📊'};
@@ -488,12 +488,20 @@ function view(v){document.querySelectorAll('.pg').forEach(s=>s.classList.toggle(
   document.querySelectorAll('#tabs a').forEach(a=>a.classList.toggle('on',a.dataset.v==v));
   $('#moW').classList.toggle('hide',v=='adm');$('#fromW').classList.toggle('hide',v=='adm');$('#toW').classList.toggle('hide',v=='adm');$('#fl').classList.toggle('hide',v=='adm'||U.role=='RR');$('#dl').classList.toggle('hide',v=='adm');window.scrollTo(0,0);if(READY&&U&&U.role!='RR')paint()}
 $('#tabs').onclick=e=>{const a=e.target.closest('a');if(a)view(a.dataset.v)};
+/* A tab left open past midnight of the 1st: switch to the new month (counters start at 0), keep old months in the list */
+async function rollover(){
+  const t=today().slice(0,7);if(!U||!CURM||t===CURM)return false;
+  const was=$('#mo').value===CURM;CURM=t;
+  if($('#dm_m'))$('#dm_m').innerHTML=monthList().join('');
+  if(was){fillMonths();await load();toast('New month started: '+$('#mo').selectedOptions[0].textContent+' \u2013 counters start from 0')}
+  else{const keep=$('#mo').value;$('#mo').innerHTML=monthList().join('');$('#mo').value=keep}
+  return true}
 function curRange(){const t=today();return{from:t.slice(0,8)+'01',to:t}}
 function monthList(){const t=today().slice(0,7),[sy,sm]=START_MONTH.split('-').map(Number),o=[];let[y,m]=t.split('-').map(Number);
   while(y>sy||(y==sy&&m>=sm)){o.push(`<option value="${y}-${pad(m)}">${MONF[m-1]} ${y}</option>`);m--;if(!m){m=12;y--}}
   if(!o.length){const[cy,cm]=t.split('-').map(Number);o.push(`<option value="${cy}-${pad(cm)}">${MONF[cm-1]} ${cy}</option>`)}
   return o}
-function fillMonths(){const o=monthList();$('#mo').innerHTML=o.join('');$('#mo').value=o[0].match(/"([^"]+)"/)[1];setMonth(true)}
+function fillMonths(){CURM=today().slice(0,7);const o=monthList();$('#mo').innerHTML=o.join('');$('#mo').value=o[0].match(/"([^"]+)"/)[1];setMonth(true)}
 function syncRangeChip(){
   const a=$('#f').value,b=$('#t').value;
   if(a&&b){$('#rngChip').textContent=fD(a)+' – '+fD(b);MLBL=fD(a)+' – '+fD(b)}
@@ -570,6 +578,7 @@ function enter(){
 }
 $('#logoutBtn').onclick=()=>{sessionStorage.removeItem('rb');sessionStorage.removeItem('rbc');location.reload()};
 async function saveEntry(){
+  await rollover();
   const c=$('#cu').value.trim();
   if(!ok11(c))return msg('#sm','Enter a valid 11-digit customer number');
   if(!SEL.size)return msg('#sm','Select a Booster Pack');
@@ -757,7 +766,8 @@ async function pollReqs(){
   }catch(e){}
   POLLING=false}
 setInterval(pollReqs,45000);
-document.addEventListener('visibilitychange',()=>{if(!document.hidden)pollReqs()});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden){rollover();pollReqs()}});
+setInterval(()=>{if(!document.hidden)rollover()},60000);
 (async()=>{try{const s=JSON.parse(sessionStorage.getItem('rb')||'null');if(!s)return;
   const rg=curRange();let c=null;try{c=JSON.parse(sessionStorage.getItem('rbc')||'null')}catch(e){}
   if(c&&c.k===s.id+'|'+s.role&&c.f===rg.from&&c.u&&c.d&&c.d.ok){      /* open instantly from the saved copy, refresh quietly behind it */
