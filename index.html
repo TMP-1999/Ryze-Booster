@@ -457,7 +457,7 @@ const HERO=()=>`<div class="hero2"><img class="hero-img" src="data:image/webp;ba
 const shell=(k,t)=>`<div class="card" data-card="${k}"><h2><span>${t}</span>${(k=='d_sum'||k=='r_sum'||k=='h_sum')?'<em class="ov">📊 Overview of Your Performance</em>':''}<span class="ctl" data-html2canvas-ignore><button class="shot" type="button">Screenshot</button></span></h2><div class="ctxl"></div><div class="cb"></div></div>`;
 const PG={
  dash:()=>HERO()+shell('d_sum','Summary')+shell('d_daily','Daily Boosters')+shell('d_pack','Pack mix')+shell('d_house','House wise')+shell('d_sup','Supervisor wise')+shell('d_rank','RR ranking'),
- rep:()=>HERO()+shell('r_sum','Summary')+shell('r_sup','Supervisor wise')+shell('r_pack','Pack wise count')+shell('r_rr','RR wise'),
+ rep:()=>HERO()+shell('r_sum','Summary')+shell('r_sup','Supervisor wise')+shell('r_pack','Pack wise count')+`<div class="card" id="repDetailSel" data-html2canvas-ignore><h2><span>Detailed reports</span></h2><div class="note" style="margin-bottom:10px">Choose one report type to view. The other stays hidden so you do not need to scroll past long tables.<br>একটি অপশন বেছে নিন — অন্যটি লুকানো থাকবে, তাই লম্বা টেবিল পার করে স্ক্রল করতে হবে না।</div><div class="seg" id="repSeg" style="max-width:420px;margin:0 0 4px;grid-template-columns:1fr 1fr"><button type="button" data-rep="rr" aria-selected="true">RR wise</button><button type="button" data-rep="ent" aria-selected="false">All entries (customer numbers)</button></div></div>`+shell('r_rr','RR wise')+shell('r_ent','All entries (customer numbers)'),
  hse:()=>shell('h_house','House wise')+shell('h_sum','Summary')+shell('h_pack','Pack wise count')+shell('h_rr','RR wise')+shell('h_ent','All entries'),
  adm:()=>`<div class="card hide" id="pend"><h2><span>Pending approvals</span></h2><div class="note">Requests from your supervisors</div><div id="pendL"></div></div>
 <div class="card"><h2><span id="ad_title">Add new member</span></h2><div class="note" id="ad_note"></div>
@@ -565,7 +565,7 @@ function enter(){
     $('#pks').onclick=e=>{const d=e.target.closest('.pk');if(!d)return;const p=+d.dataset.p,was=SEL.has(p);SEL.clear();document.querySelectorAll('.pk').forEach(x=>x.classList.remove('on'));if(!was){SEL.add(p);d.classList.add('on')}};
     $('#sb').onclick=saveEntry;$('#cu').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();saveEntry()}})}
   else{$('#tabs').innerHTML=pages.map(p=>`<a data-v="${p}" id="tab_${p}">${names[p]}</a>`).join('');
-    bindAdm();setTimeout(()=>loadXLSX().catch(()=>{}),5000)}
+    bindAdm();bindRepDetail();setTimeout(()=>loadXLSX().catch(()=>{}),5000)}
 (function bindBell(){
   const b=document.getElementById('bell');
   if(!b||b.dataset.bound)return;
@@ -613,7 +613,7 @@ function packT(R){const pk={};PACKS.forEach(p=>pk[p]=0);R.forEach(x=>pk[x.pack]=
   return tbl(['Pack','Count','Amount','Share'],PACKS.map(p=>`<tr><td>${TK}${p}</td><td>${pk[p]}</td><td>${nf(pk[p]*p)}</td><td>${pb(n?pk[p]/n:0)}</td></tr>`),`<tr class="tot"><td>Total</td><td>${n}</td><td>${nf(sumA(R))}</td><td>${n?'100.0%':'0.0%'}</td></tr>`)}
 function rrT(L){const sm=f=>L.reduce((s,b)=>s+f(b),0);
   return tbl(['RR',...PACKS.map(p=>TK+p),'Total',TK],L.map(b=>`<tr><td>${esc(b.n)}<br><span class="n">${esc(b.id)} \u00b7 ${esc(b.h)} \u00b7 Sup: ${esc(b.s)}</span></td>${PACKS.map(p=>`<td>${b.p[p]||0}</td>`).join('')}<td>${b.c}</td><td>${nf(b.a)}</td></tr>`),`<tr class="tot"><td>Total (${L.length})</td>${PACKS.map(p=>`<td>${sm(b=>b.p[p]||0)}</td>`).join('')}<td>${sm(b=>b.c)}</td><td>${nf(sm(b=>b.a))}</td></tr>`)}
-const entT=R=>tbl(['Date','RR','Customer','Pack'],[...R].sort((a,b)=>b.date.localeCompare(a.date)).slice(0,300).map(x=>`<tr><td>${fD(x.date)}</td><td>${esc(x.name)}</td><td>${String(x.cust).replace(/^'/,'')}</td><td>${TK}${x.pack}</td></tr>`))+(R.length>300?`<div class="note">Showing latest 300 of ${R.length} (Excel has all)</div>`:'');
+const entT=R=>tbl(['Date','RR','RR Code','Customer number','Amount'],[...R].sort((a,b)=>b.date.localeCompare(a.date)).slice(0,300).map(x=>`<tr><td>${fD(x.date)}</td><td>${esc(x.name)}</td><td>${esc(x.rr)}</td><td>${String(x.cust).replace(/^'/,'')}</td><td>${TK}${x.pack}</td></tr>`))+(R.length>300?`<div class="note">Showing latest 300 of ${R.length} (Excel has all)</div>`:'');
 const act_=L=>L.filter(b=>b.c).length;
 const CARD={
  d_sum:(R,L)=>{const n=R.length,a=sumA(R),ac=act_(L),dc={};R.forEach(x=>dc[x.date]=1);const ad=Object.keys(dc).length;
@@ -631,7 +631,7 @@ const CARD={
  r_sum:(R,L)=>{const ac=act_(L);return '<div class="kpis">'+K('Boosters',nf(R.length),1)+K('Amount',TK+nf(sumA(R)))+K('Active RR',ac+'/'+L.length,0,L.length?pf(ac/L.length)+' active':'')+'</div>'},
  r_pack:R=>packT(R),r_rr:(R,L)=>rrT(L),
  h_sum:(R,L)=>{const ac=act_(L),T=DATA.rows.length;return '<div class="kpis">'+K('Boosters',nf(R.length),1)+K('Amount',TK+nf(sumA(R)))+K('Active RR',ac+'/'+L.length,0,L.length?pf(ac/L.length)+' active':'')+K('Share of total',T?pf(R.length/T):'0.0%')+'</div>'},
- h_pack:R=>packT(R),h_rr:(R,L)=>rrT(L),h_ent:R=>entT(R)};
+ h_pack:R=>packT(R),h_rr:(R,L)=>rrT(L),h_ent:R=>entT(R),r_ent:R=>entT(R)};
 CARD.h_house=(R,L)=>CARD.d_house(R,L);
 CARD.d_sup=CARD.r_sup=(R,L0,x0)=>{const L=(x0&&x0.sL)||L0,G={};L.forEach(b=>{const k=b.s&&b.s!='-'?b.s:'-',g=G[k]||(G[k]={rr:0,act:0,c:0,a:0});g.rr++;if(b.c)g.act++;g.c+=b.c;g.a+=b.a});
   const T=L.reduce((x,b)=>x+b.c,0),E=Object.entries(G).sort((a,b)=>b[1].a-a[1].a),sm=f=>E.reduce((x,e)=>x+f(e[1]),0);
@@ -710,6 +710,27 @@ function renderAdm(){
 }
 async function act(o){try{const r=await api({...CRED,...o});if(!r.ok)toast(r.err);else{toast(r.pending?'Request sent to your DGO for approval':'Done');await load()}}catch(e){toast('Could not complete. Check your internet/server.')}}
 function adLabels(){const r=$('#ad_d').value=='RR',w=r?'RR':'Supervisor';$('#ad_nL').textContent=w+' name';$('#ad_cL').textContent=r?'Retail code':'Supervisor code';$('#ad_pL').textContent=w+' phone number';$('#ad_hL').textContent=U.role=='DGO'?(r?'House / DD code':'Supervisor house code'):'House (your house)';$('#ad_sW').classList.toggle('hide',U.role=='DGO'&&!r)}
+function applyRepDetail(which){
+  const rr=document.querySelector('#pg_rep [data-card="r_rr"]'),ent=document.querySelector('#pg_rep [data-card="r_ent"]');
+  if(!rr||!ent)return;
+  const showRr=which!=='ent';
+  rr.classList.toggle('hide',!showRr);
+  ent.classList.toggle('hide',showRr);
+  document.querySelectorAll('#repSeg button').forEach(b=>{
+    b.setAttribute('aria-selected',b.dataset.rep===(showRr?'rr':'ent')?'true':'false');
+  });
+}
+function bindRepDetail(){
+  const seg=document.getElementById('repSeg');
+  if(!seg||seg.dataset.bound)return;
+  seg.dataset.bound='1';
+  seg.onclick=e=>{
+    const b=e.target.closest('button[data-rep]');
+    if(!b)return;
+    applyRepDetail(b.dataset.rep);
+  };
+  applyRepDetail('rr'); // default: RR wise visible, All entries hidden
+}
 function bindAdm(){
   $('#af_h').onchange=renderAdm;$('#af_c').onchange=renderAdm;$('#af_x').onclick=()=>{$('#af_h').value='';$('#af_c').value='';renderAdm()};
   $('#pendL').onclick=e=>{const b=e.target.closest('button');if(!b)return;b.disabled=true;act({action:'decide',reqId:b.dataset.id,approve:b.dataset.a=='y'})};
