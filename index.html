@@ -191,6 +191,9 @@ button,input,select,textarea{font:inherit;color:inherit}
 #appView header .global-note{max-width:1280px;margin:10px auto 0}
 #appView .note{color:var(--mut);font-size:12px;margin:2px 0 8px;font-weight:400}
 #appView tr.mine td{font-weight:800;background:rgba(124,58,237,.08)}
+#appView .adflt{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end;margin:4px 0 14px}
+#appView .adflt label{display:flex;flex-direction:column;gap:4px;font-size:11px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--mut);min-width:170px}
+#appView .adflt .note{margin:0 0 8px}
 #appView .sumrow{display:flex;flex-wrap:wrap;gap:10px;margin:4px 0 14px}
 #appView .sumrow>div{flex:1 1 150px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 14px;display:flex;flex-direction:column}
 #appView .sumrow b{font-size:22px;font-weight:800;color:var(--acc2)}
@@ -444,7 +447,7 @@ const pf=x=>(x*100).toFixed(1)+'%',esc=t=>String(t).replace(/[&<>"]/g,c=>({'&':'
 let CURM='',PRE=null,FR='',FH='',FS='',NAVS=[],MLBL='',DAYS=[],TT;
 function toast(t){const e=$('#toast');e.textContent=t;e.style.display='block';clearTimeout(TT);TT=setTimeout(()=>e.style.display='none',2800)}
 const pb=v=>`<div class="pb"><i style="width:${Math.min(100,v*100).toFixed(1)}%"></i><span>${pf(v)}</span></div>`;
-const KI={'Booster amount':'🚀','Total Boosters':'👥','Active RR':'🏆','Boosters / active RR':'⭐','Unique customers':'🧑‍🤝‍🧑','Avg / active day':'📅','Boosters':'🚀','Amount':'💰','Active days':'📅','Share of total':'📊'};
+const KI={'Booster amount':'💰','Total Boosters':'🚀','Active RR':'🏆','Boosters / active RR':'⭐','Unique customers':'🧑‍🤝‍🧑','Avg / active day':'📅','Boosters':'🚀','Amount':'💰','Active days':'📅','Share of total':'📊'};
 const K=(l,v,h,sub)=>`<div class="k${h?' hero':''}"><div class="ki">${KI[l]||(l.indexOf('Avg')===0?'⚡':'📈')}</div><span>${l}</span><b>${v}</b>${sub?`<i>${sub}</i>`:''}</div>`;
 const tbl=(head,rows,tot)=>`<div class="wrap"><table><thead><tr>${head.map(h=>`<th>${h}</th>`).join('')}</tr></thead><tbody>${rows.join('')||`<tr><td colspan="${head.length}" class="n">No data in this period</td></tr>`}${tot||''}</tbody></table></div>`;
 const sumA=R=>R.reduce((s,x)=>s+x.amt,0);
@@ -473,7 +476,9 @@ const PG={
 <label>House / DD code<input id="ed_h" autocomplete="off" autocapitalize="characters"></label>
 <label id="ed_supW">Supervisor code (Sup code)<input id="ed_sup" autocomplete="off" autocapitalize="characters"></label></div>
 <div style="margin-top:14px;display:flex;gap:8px;flex-wrap:wrap"><button class="pri" id="ed_s" type="button">Save changes</button><button id="ed_x" type="button">Cancel</button></div><div id="ed_m"></div></div>
-<div class="card"><h2><span id="teamT">My team</span></h2><div id="ad_sum"></div><div id="ad_t2"></div></div>
+<div class="card"><h2><span id="teamT">My team</span></h2><div id="ad_sum"></div>
+<div class="adflt"><label>Filter by House<select id="af_h"><option value="">All houses</option></select></label><label>Filter by Sup Code<select id="af_c"><option value="">All Sup codes</option></select></label><button id="af_x" type="button">Clear</button><span id="af_n" class="note"></span></div>
+<div id="ad_t2"></div></div>
 <div class="card hide" id="dmCard"><h2><span>Delete month data</span></h2><div class="note">Permanently deletes all booster entries of your team for the selected month. This also removes them from the Google Sheet and cannot be undone.</div>
 <div class="form"><label>Month<select id="dm_m"></select></label></div>
 <div style="margin-top:14px"><button class="del" id="dm_b" type="button">Delete this month's data</button></div><div id="dm_msg"></div></div>`,
@@ -612,7 +617,7 @@ const entT=R=>tbl(['Date','RR','Customer','Pack'],[...R].sort((a,b)=>b.date.loca
 const act_=L=>L.filter(b=>b.c).length;
 const CARD={
  d_sum:(R,L)=>{const n=R.length,a=sumA(R),ac=act_(L),dc={};R.forEach(x=>dc[x.date]=1);const ad=Object.keys(dc).length;
-  return '<div class="kpis">'+K('Booster amount',TK+nf(a),1)+K('Total Boosters',nf(n))+K('Active RR',ac+'/'+L.length,0,L.length?pf(ac/L.length)+' active':'')+K('Boosters / active RR',ac?(n/ac).toFixed(1):'0')+K('Unique customers',nf(new Set(R.map(x=>x.cust)).size))+K('Avg / active day',ad?(n/ad).toFixed(1):'0')+K('Avg '+TK+' / Booster',n?TK+Math.round(a/n):'-')+'</div>'},
+  return '<div class="kpis">'+K('Total Boosters',nf(n),1)+K('Booster amount',TK+nf(a))+K('Active RR',ac+'/'+L.length,0,L.length?pf(ac/L.length)+' active':'')+K('Boosters / active RR',ac?(n/ac).toFixed(1):'0')+K('Unique customers',nf(new Set(R.map(x=>x.cust)).size))+K('Avg / active day',ad?(n/ad).toFixed(1):'0')+K('Avg '+TK+' / Booster',n?TK+Math.round(a/n):'-')+'</div>'},
  d_daily:R=>{const dc={};R.forEach(x=>dc[x.date]=(dc[x.date]||0)+1);const mx=Math.max(1,...DAYS.map(d=>dc[d]||0)),ad=DAYS.filter(d=>dc[d]).length,bd=DAYS.reduce((a,d)=>(dc[d]||0)>(dc[a]||0)?d:a,DAYS[0]);
   return `<div class="daily">${DAYS.map(d=>`<div class="dc" title="${fD(d)}: ${dc[d]||0}"><span>${dc[d]||''}</span><i style="height:${(dc[d]||0)/mx*100}%"></i><em>${+d.slice(8)}</em></div>`).join('')}</div><div class="note">${R.length?`Best day: ${fD(bd)} (${dc[bd]} Boosters) \u00b7 Active days: ${ad}/${DAYS.length}`:'No Boosters in this period'}</div>`},
  d_pack:R=>{const pk={};PACKS.forEach(p=>pk[p]=0);R.forEach(x=>pk[x.pack]=(pk[x.pack]||0)+1);const n=R.length;
@@ -693,11 +698,20 @@ function renderAdm(){
   const cnt={},cntS={};(DATA.rows||[]).forEach(r=>{cnt[r.rr]=(cnt[r.rr]||0)+1;if(r.sup)cntS[r.sup]=(cntS[r.sup]||0)+1});
   const mine=DATA.team.filter(x=>x.sup==U.id),allB=(DATA.rows||[]).length;
   $('#ad_sum').innerHTML=isD?'':`<div class="sumrow"><div><b>${mine.length}</b><span>RRs under my code (${esc(U.id)})</span></div><div><b>${mine.reduce((a,x)=>a+(cnt[x.id]||0),0)}</b><span>Boosters by my team</span></div><div><b>${DATA.team.length}</b><span>RRs in house ${esc(U.house||'')}</span></div><div><b>${allB}</b><span>Boosters, whole house</span></div></div>`;
-  $('#ad_t2').innerHTML=tbl(['Role','Name','Code','Phone','House','Sup Code','Boosters',''],(isD?S.map(x=>`<tr><td>SUP</td><td>${esc(x.name)}</td><td>${esc(x.id)}</td><td>${ph(x)}</td><td>${esc(x.house||'-')}</td><td>-</td><td>${cntS[x.id]||0}</td><td style="white-space:nowrap"><div class="ra">${edt(x,'SUP')}<button class="del dlb" data-c="${esc(x.id)}" data-r="SUP">Delete</button></div></td></tr>`):[]).concat(DATA.team.map(x=>`<tr><td>RR</td><td>${esc(x.name)}</td><td>${esc(x.id)}</td><td>${ph(x)}</td><td>${esc(x.house||'-')}</td><td><b>${esc(x.sup||'-')}</b></td><td>${cnt[x.id]||0}</td>${del(x)}</tr>`)));
+  const hset=[...new Set([...(isD?S:[]),...DATA.team].map(x=>String(x.house||'').toUpperCase()).filter(Boolean))].sort(),hcur=$('#af_h').value;
+  $('#af_h').innerHTML='<option value="">All houses</option>'+hset.map(h=>`<option value="${esc(h)}">${esc(h)}</option>`).join('');$('#af_h').value=hset.indexOf(hcur)>=0?hcur:'';
+  const sset=[...new Set([...(isD?S.map(x=>x.id):[U.id]),...DATA.team.map(x=>x.sup)].map(v=>String(v||'').toUpperCase()).filter(Boolean))].sort(),scur=$('#af_c').value,snm={};(isD?S:[U]).forEach(x=>snm[String(x.id).toUpperCase()]=x.name);
+  $('#af_c').innerHTML='<option value="">All Sup codes</option>'+sset.map(c=>`<option value="${esc(c)}">${esc(c)}${snm[c]?' \u00b7 '+esc(snm[c]):''}</option>`).join('');$('#af_c').value=sset.indexOf(scur)>=0?scur:'';
+  const fh=$('#af_h').value,fc=$('#af_c').value.toUpperCase(),okF=x=>(!fh||String(x.house||'').toUpperCase()===fh)&&(!fc||String(x.id).toUpperCase()===fc||String(x.sup||'').toUpperCase()===fc);
+  const totAll=(isD?S.length:0)+DATA.team.length,totShown=(isD?S.filter(okF).length:0)+DATA.team.filter(okF).length;
+  $('#af_n').textContent=(fh||fc)?'Showing '+totShown+' of '+totAll:'';
+  $('#ad_t2').innerHTML=tbl(['Role','Name','Code','Phone','House','Sup Code','Boosters',''],(isD?S.filter(okF).map(x=>`<tr><td>SUP</td><td>${esc(x.name)}</td><td>${esc(x.id)}</td><td>${ph(x)}</td><td>${esc(x.house||'-')}</td><td>-</td><td>${cntS[x.id]||0}</td><td style="white-space:nowrap"><div class="ra">${edt(x,'SUP')}<button class="del dlb" data-c="${esc(x.id)}" data-r="SUP">Delete</button></div></td></tr>`):[]).concat(DATA.team.filter(okF).map(x=>`<tr><td>RR</td><td>${esc(x.name)}</td><td>${esc(x.id)}</td><td>${ph(x)}</td><td>${esc(x.house||'-')}</td><td><b>${esc(x.sup||'-')}</b></td><td>${cnt[x.id]||0}</td>${del(x)}</tr>`)));
+  if((fh||fc)&&!totShown)$('#ad_t2').innerHTML='<div class="note">No member matches this filter.</div>';
 }
 async function act(o){try{const r=await api({...CRED,...o});if(!r.ok)toast(r.err);else{toast(r.pending?'Request sent to your DGO for approval':'Done');await load()}}catch(e){toast('Could not complete. Check your internet/server.')}}
 function adLabels(){const r=$('#ad_d').value=='RR',w=r?'RR':'Supervisor';$('#ad_nL').textContent=w+' name';$('#ad_cL').textContent=r?'Retail code':'Supervisor code';$('#ad_pL').textContent=w+' phone number';$('#ad_hL').textContent=U.role=='DGO'?(r?'House / DD code':'Supervisor house code'):'House (your house)';$('#ad_sW').classList.toggle('hide',U.role=='DGO'&&!r)}
 function bindAdm(){
+  $('#af_h').onchange=renderAdm;$('#af_c').onchange=renderAdm;$('#af_x').onclick=()=>{$('#af_h').value='';$('#af_c').value='';renderAdm()};
   $('#pendL').onclick=e=>{const b=e.target.closest('button');if(!b)return;b.disabled=true;act({action:'decide',reqId:b.dataset.id,approve:b.dataset.a=='y'})};
   $('#ad_t2').onclick=e=>{const b=e.target.closest('.dlb');if(!b)return;const c=b.dataset.c,r=b.dataset.r=='SUP'?'SUP':'RR',q=r=='SUP'?'Delete Supervisor '+c+'?\nTheir RRs will stay but will have no supervisor assigned.':(U.role=='DGO'?'Delete RR ':'Request deletion of RR ')+c+'?\nAll of this RR\'s Booster entries (full history) will also be deleted permanently.';if(confirm(q))act({action:'delUser',code:c,desig:r})};
   $('#ad_t2').addEventListener('click',e=>{const b=e.target.closest('.edb');if(!b)return;
